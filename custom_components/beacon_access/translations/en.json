@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Beacon Access",
+        "description": "Set up guest and family access links. You will manage everything from the Beacon Access item in the sidebar."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Beacon Access is already set up."
+    }
+  }
+}

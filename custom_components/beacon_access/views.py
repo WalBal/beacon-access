@@ -75,7 +75,10 @@ class ActionView(HomeAssistantView):
             if not isinstance(body, dict):
                 raise ActionError("Bad request")
             message = await mgr.async_perform(
-                link, str(body.get("device", "")), str(body.get("action", ""))
+                link,
+                str(body.get("device", "")),
+                str(body.get("action", "")),
+                value=body.get("value"),
             )
         except ActionError as err:
             return web.json_response({"error": err.message}, status=err.status, headers=HEADERS)

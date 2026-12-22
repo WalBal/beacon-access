@@ -49,7 +49,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass,
         webcomponent_name="beacon-access-panel",
         frontend_url_path=PANEL_URL,
-        module_url=f"{STATIC_URL}/panel.js?v=1.0.0",
+        module_url=f"{STATIC_URL}/panel.js?v=1.1.0",
         sidebar_title="Beacon Access",
         sidebar_icon="mdi:key-variant",
         require_admin=True,

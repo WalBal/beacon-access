@@ -285,3 +285,41 @@ async def test_guest_can_switch_geysers(hass, world, hass_client_no_auth, calls)
     r = await c.post(f"{API}/{link['token']}/action", json={"device": ids["g1"], "action": "on"})
     assert r.status == 200 and calls["on"][-1].data["entity_id"] == ["switch.g1"]
     assert not any(x["name"] == "Cameras" for x in d["devices"])
+
+
+async def test_dimmable_lights(hass, setup, hass_client_no_auth, calls):
+    hass.states.async_set("light.deck", "on", {"brightness": 128, "supported_color_modes": ["brightness"]})
+    hass.states.async_set("light.plain", "on", {"supported_color_modes": ["onoff"]})
+    lt = async_mock_service(hass, "light", "turn_on")
+    dim = setup.save_device(dict(name="Deck", kind="toggle", icon="light", entity_ids=["light.deck"], roles=["guest"]))
+    plain = setup.save_device(dict(name="Plain", kind="toggle", icon="light", entity_ids=["light.plain"], roles=["guest"]))
+    link = mk(setup)
+    c = await hass_client_no_auth()
+    d = await (await c.get(f"{API}/{link['token']}/state")).json()
+    by = {x["name"]: x for x in d["devices"]}
+    assert by["Deck"]["dimmable"] and by["Deck"]["brightness"] == 50
+    assert "dimmable" not in by["Plain"]
+    r = await c.post(f"{API}/{link['token']}/action", json={"device": dim["id"], "action": "brightness", "value": 30})
+    assert r.status == 200
+    assert lt[-1].data == {"entity_id": ["light.deck"], "brightness_pct": 30}
+    r = await c.post(f"{API}/{link['token']}/action", json={"device": plain["id"], "action": "brightness", "value": 30})
+    assert r.status == 400
+    r = await c.post(f"{API}/{link['token']}/action", json={"device": dim["id"], "action": "brightness", "value": "x"})
+    assert r.status == 400
+
+
+async def test_gate_without_position_feedback(hass, world, hass_client_no_auth, calls):
+    mgr, ids = world
+    hass.states.async_set("cover.gate", "unknown")
+    link = mk(mgr)
+    c = await hass_client_no_auth()
+    d = await (await c.get(f"{API}/{link['token']}/state")).json()
+    gate = next(x for x in d["devices"] if x["name"] == "Gate")
+    assert gate["state"] == "unknown"
+    r = await c.post(f"{API}/{link['token']}/action", json={"device": ids["gate"], "action": "toggle"})
+    assert r.status == 200 and len(calls["open"]) == 1
+    # toggle with a known position picks the right direction
+    mgr._last_gate.clear()
+    hass.states.async_set("cover.gate", "open")
+    r = await c.post(f"{API}/{link['token']}/action", json={"device": ids["gate"], "action": "toggle"})
+    assert r.status == 200 and len(calls["close"]) == 1

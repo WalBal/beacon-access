@@ -299,6 +299,18 @@ class Manager:
             out.append(st.state if st else None)
         return out
 
+    def _dimmable(self, device: dict[str, Any]) -> bool:
+        """True when every entity is a light that supports brightness."""
+        ids = device["entity_ids"]
+        if not ids or not all(e.startswith("light.") for e in ids):
+            return False
+        for e in ids:
+            st = self.hass.states.get(e)
+            modes = (st.attributes.get("supported_color_modes") if st else None) or []
+            if not any(m != "onoff" for m in modes):
+                return False
+        return True
+
     def describe(self, device: dict[str, Any]) -> dict[str, Any]:
         states = self._states(device)
         kind = device["kind"]
@@ -310,7 +322,8 @@ class Manager:
         }
         if kind == "gate":
             s = states[0] if states else None
-            info["state"] = s if s not in BAD_STATES else "unavailable"
+            # "unknown" = the motor gives no position feedback; still usable.
+            info["state"] = s if s not in ("unavailable", None) else "unavailable"
         elif kind == "button":
             # Buttons report "unknown" until first pressed, which is normal.
             avail = bool(states) and states[0] not in ("unavailable", None)
@@ -326,6 +339,15 @@ class Manager:
                 info["state"] = "mixed"
             else:
                 info["state"] = "off"
+            if kind == "toggle" and self._dimmable(device):
+                info["dimmable"] = True
+                levels = [
+                    st.attributes.get("brightness")
+                    for e in device["entity_ids"]
+                    if (st := self.hass.states.get(e)) and st.state == "on"
+                ]
+                levels = [b for b in levels if isinstance(b, (int, float))]
+                info["brightness"] = round(max(levels) * 100 / 255) if levels else None
             if kind == "boost":
                 boost = self._boost(device["id"])
                 info["minutes"] = device.get("boost_minutes", DEFAULT_BOOST_MINUTES)
@@ -364,17 +386,24 @@ class Manager:
         return out
 
     # ---- actions -----------------------------------------------------
-    async def _call(self, domain: str, service: str, entity_ids: list[str]) -> None:
+    async def _call(
+        self, domain: str, service: str, entity_ids: list[str], extra: dict | None = None
+    ) -> None:
         try:
             await self.hass.services.async_call(
-                domain, service, {"entity_id": entity_ids}, blocking=True
+                domain, service, {"entity_id": entity_ids, **(extra or {})}, blocking=True
             )
         except (HomeAssistantError, TimeoutError) as err:
             _LOGGER.warning("Action %s.%s failed: %s", domain, service, err)
             raise ActionError("That didn't work. Please try again in a moment.", 502) from err
 
     async def async_perform(
-        self, link: dict[str, Any] | None, device_id: str, action: str, who: str | None = None
+        self,
+        link: dict[str, Any] | None,
+        device_id: str,
+        action: str,
+        who: str | None = None,
+        value: Any = None,
     ) -> str:
         """Perform an action for a link (or admin). Returns a friendly message."""
         if link is not None:
@@ -390,7 +419,17 @@ class Manager:
         ids = dev["entity_ids"]
         result = "ok"
         try:
-            if kind == "toggle":
+            if kind == "toggle" and action == "brightness":
+                if not self._dimmable(dev):
+                    raise ActionError("These lights can't be dimmed.")
+                try:
+                    pct = max(1, min(100, int(value)))
+                except (TypeError, ValueError) as err:
+                    raise ActionError("Unknown brightness") from err
+                await self._call("light", "turn_on", ids, {"brightness_pct": pct})
+                action = f"brightness {pct}%"
+                msg = f"{dev['name']} {pct}%"
+            elif kind == "toggle":
                 if action not in ("on", "off"):
                     raise ActionError("Unknown action")
                 await self._call("homeassistant", f"turn_{action}", ids)
@@ -431,12 +470,16 @@ class Manager:
                 await self._call("button", "press", ids[:1])
                 msg = f"{dev['name']} pressed"
             else:  # gate
-                if action not in ("open", "close"):
+                if action not in ("open", "close", "toggle"):
                     raise ActionError("Unknown action")
                 st = self.hass.states.get(ids[0])
                 state = st.state if st else None
-                if state in BAD_STATES:
+                if state in ("unavailable", None):
                     raise ActionError("The gate isn't reachable right now.", 503)
+                if state == "unknown":
+                    action = "open"  # no position feedback: acts like the remote button
+                elif action == "toggle":
+                    action = "close" if state == "open" else "open"
                 if state in ("opening", "closing"):
                     raise ActionError("The gate is moving. Wait a moment.", 409)
                 if action == "open" and state == "open":

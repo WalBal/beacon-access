@@ -18,7 +18,9 @@ main{max-width:560px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16
 h1{font-size:1.5rem;margin:8px 0 2px}
 .sub{color:var(--mute);margin:0 0 20px;font-size:.95rem}
 .grid{display:grid;gap:12px}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;align-items:center;gap:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.dim{flex-basis:100%;display:flex;align-items:center;gap:12px;color:var(--mute);font-size:.9rem}
+.dim input{flex:1;height:36px;accent-color:var(--accent)}
 .ico{font-size:2rem;width:2.6rem;text-align:center;flex:none}
 .info{flex:1;min-width:0}
 .name{font-weight:650}
@@ -47,7 +49,7 @@ var token=location.pathname.split("/").filter(Boolean).pop();
 var API="/beacon/api/"+encodeURIComponent(token);
 var app=document.getElementById("app"),toastEl=document.getElementById("toast");
 var ICONS={light:"💡",driveway:"🚗",garden:"🌿",geyser:"🔥",camera:"📷",gate:"🚪",lock:"🔒"};
-var busy={},timer=null,lastData=null,toastT=null;
+var busy={},timer=null,lastData=null,toastT=null,dragging=false;
 
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function toast(t){toastEl.textContent=t;toastEl.classList.add("show");clearTimeout(toastT);toastT=setTimeout(function(){toastEl.classList.remove("show")},3000)}
@@ -80,6 +82,7 @@ function showBanner(t){
 }
 
 function render(d){
+  if(dragging)return;
   document.title=d.role==="family"?"Beacon View":"Beacon View – Welcome";
   if(d.status==="upcoming"){return showBig("🕑","Not quite yet","Your access starts "+d.starts_at+".")}
   if(d.status==="ended"||d.status==="revoked"){stopPolling();return showBig("👋","Thanks for staying!","This link is no longer active.")}
@@ -96,9 +99,10 @@ function render(d){
 function stateText(dev){
   var s=dev.state;
   if(s==="unavailable")return "Not reachable";
-  if(dev.kind==="gate"){return {open:"Open",closed:"Closed",opening:"Opening…",closing:"Closing…"}[s]||s}
+  if(dev.kind==="gate"){return {open:"Open",closed:"Closed",opening:"Opening…",closing:"Closing…",unknown:"Ready"}[s]||s}
   if(dev.kind==="button")return "Ready";
   if(dev.kind==="boost"){return s==="on"?("Heating – about "+dev.remaining_min+" min left"):"Off"}
+  if(s==="on"&&dev.brightness)return "On – "+dev.brightness+"%";
   return s==="on"?"On":s==="mixed"?"Partly on":"Off";
 }
 
@@ -116,6 +120,7 @@ function tile(dev){
   if(dev.kind==="gate"){
     if(dev.state==="closed")btn("Open gate","open");
     else if(dev.state==="open")btn("Close gate","close",true);
+    else if(dev.state==="unknown")btn("Open / close","toggle");
     else{var w=el("button","alt",dev.state==="unavailable"?"Offline":"Moving…");w.disabled=true;acts.appendChild(w)}
   }else if(dev.kind==="button"){btn(dev.label||"Press","press")}
   else if(dev.kind==="boost"){
@@ -123,12 +128,23 @@ function tile(dev){
   }else{
     if(dev.state==="on")btn("Turn off","off",true);else btn("Turn on","on");
   }
-  t.appendChild(acts);return t;
+  t.appendChild(acts);
+  if(dev.dimmable&&dev.state!=="off"&&dev.state!=="unavailable"){
+    var row=el("div","dim"),lab=el("span",null,"🔅"),r=el("input");
+    r.type="range";r.min="1";r.max="100";r.step="1";r.value=dev.brightness||100;
+    r.setAttribute("aria-label",dev.name+" brightness");r.disabled=dis;
+    r.addEventListener("pointerdown",function(){dragging=true});
+    r.addEventListener("touchstart",function(){dragging=true},{passive:true});
+    r.addEventListener("change",function(){dragging=false;act(dev,"brightness",+r.value)});
+    row.appendChild(lab);row.appendChild(r);row.appendChild(el("span",null,"🔆"));
+    t.appendChild(row);
+  }
+  return t;
 }
 
-function act(dev,action){
+function act(dev,action,value){
   busy[dev.id]=true;if(lastData)render(lastData);
-  fetchJSON(API+"/action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({device:dev.id,action:action})})
+  fetchJSON(API+"/action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({device:dev.id,action:action,value:value})})
   .then(function(d){lastData=d;toast("Done");})
   .catch(function(e){toast(e.message==="Failed to fetch"?"Can't reach the house right now":e.message)})
   .then(function(){busy[dev.id]=false;if(lastData)render(lastData);

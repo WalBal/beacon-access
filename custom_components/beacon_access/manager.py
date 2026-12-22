@@ -27,6 +27,8 @@ from .const import (
     ROLES,
     STORAGE_KEY,
     STORAGE_VERSION,
+    TOKEN_ALPHABET,
+    TOKEN_LENGTH,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -251,7 +253,9 @@ class Manager:
         if link is None:
             link = {
                 "id": secrets.token_hex(4),
-                "token": secrets.token_urlsafe(24),
+                "token": "".join(
+                    secrets.choice(TOKEN_ALPHABET) for _ in range(TOKEN_LENGTH)
+                ),
                 "created": dt_util.utcnow().isoformat(),
                 "last_used": None,
                 "revoked": False,

@@ -16,7 +16,7 @@ from homeassistant.helpers.typing import ConfigType
 from . import websocket
 from .const import DOMAIN, PANEL_URL, STATIC_URL
 from .manager import Manager
-from .views import ActionView, GuestPageView, StateView
+from .views import ActionView, GuestPageView, ShortPageView, StateView
 
 FRONTEND = Path(__file__).parent / "frontend"
 
@@ -37,6 +37,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             (FRONTEND / "guest.html").read_text, "utf-8"
         )
         hass.http.register_view(GuestPageView(html))
+        hass.http.register_view(ShortPageView(html))
         hass.http.register_view(StateView())
         hass.http.register_view(ActionView())
         await hass.http.async_register_static_paths(
@@ -49,7 +50,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass,
         webcomponent_name="beacon-access-panel",
         frontend_url_path=PANEL_URL,
-        module_url=f"{STATIC_URL}/panel.js?v=1.1.0",
+        module_url=f"{STATIC_URL}/panel.js?v=1.2.0",
         sidebar_title="Beacon Access",
         sidebar_icon="mdi:key-variant",
         require_admin=True,

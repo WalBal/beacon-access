@@ -6,7 +6,7 @@ from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 
-from .const import API_URL, DOMAIN, GUEST_PAGE_URL
+from .const import API_URL, DOMAIN, GUEST_PAGE_URL, SHORT_PAGE_URL
 from .manager import ActionError, Manager
 
 HEADERS = {
@@ -37,6 +37,13 @@ class GuestPageView(HomeAssistantView):
 
     async def get(self, request: web.Request, token: str) -> web.Response:
         return web.Response(text=self._html, content_type="text/html", headers=HEADERS)
+
+
+class ShortPageView(GuestPageView):
+    """Same page at the short address /b/<code>."""
+
+    url = SHORT_PAGE_URL + "/{token}"
+    name = "beacon_access:page_short"
 
 
 class StateView(HomeAssistantView):

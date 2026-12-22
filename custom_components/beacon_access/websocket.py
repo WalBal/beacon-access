@@ -15,7 +15,7 @@ from homeassistant.helpers import (
 )
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, GUEST_PAGE_URL
+from .const import DOMAIN, SHORT_PAGE_URL
 from .manager import ActionError, Manager, link_status, suggest_devices
 
 DOMAINS = ("switch", "light", "cover", "button", "input_boolean")
@@ -88,7 +88,7 @@ def _link_out(hass: HomeAssistant, mgr: Manager, link: dict[str, Any], base: str
         "status": link_status(link, now),
         "start": local(link.get("starts_at")),
         "end": local(link.get("ends_at")),
-        "url": f"{base}{GUEST_PAGE_URL}/{link['token']}" if base else f"{GUEST_PAGE_URL}/{link['token']}",
+        "url": f"{base}{SHORT_PAGE_URL}/{link['token']}",
         "last_used": link.get("last_used"),
     }
 

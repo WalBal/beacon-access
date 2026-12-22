@@ -212,7 +212,7 @@ async def test_admin_flow(hass, setup, hass_ws_client):
     assert r["success"]
     link = r["result"]["links"][0]
     assert link["start"] == "2027-01-12T14:00" and link["end"] == "2027-01-15T11:00"
-    assert link["url"].endswith("/beacon/g/" + setup.data["links"][0]["token"])
+    assert link["url"].endswith("/b/" + setup.data["links"][0]["token"])
     # stored in UTC: 14:00 SAST = 12:00Z
     assert setup.data["links"][0]["starts_at"].startswith("2027-01-12T12:00")
     r = await call(type="beacon_access/save_link", link=dict(name="Bad", role="guest", start="2027-01-15T11:00", end="2027-01-12T14:00"))
@@ -323,3 +323,17 @@ async def test_gate_without_position_feedback(hass, world, hass_client_no_auth, 
     hass.states.async_set("cover.gate", "open")
     r = await c.post(f"{API}/{link['token']}/action", json={"device": ids["gate"], "action": "toggle"})
     assert r.status == 200 and len(calls["close"]) == 1
+
+
+async def test_short_links_and_old_long_links_both_work(hass, setup, hass_client_no_auth):
+    import re
+    new = setup.save_link({"name": "new", "role": "family"})
+    assert re.fullmatch(r"[2-9a-km-zA-HJ-NP-Z]{12}", new["token"])
+    old = setup.save_link({"name": "old", "role": "family"})
+    old["token"] = "A" * 32  # a link made by version 1.0/1.1
+    c = await hass_client_no_auth()
+    for path in ("/b/", "/beacon/g/"):
+        r = await c.get(path + new["token"])
+        assert r.status == 200 and "Beacon View" in await r.text()
+    for tok in (new["token"], old["token"]):
+        assert (await c.get(f"{API}/{tok}/state")).status == 200

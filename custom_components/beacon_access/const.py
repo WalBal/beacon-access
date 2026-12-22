@@ -6,7 +6,10 @@ STORAGE_VERSION = 1
 
 PANEL_URL = "beacon-access"
 STATIC_URL = "/beacon_access_static"
-GUEST_PAGE_URL = "/beacon/g"
+GUEST_PAGE_URL = "/beacon/g"  # original long links (still work)
+SHORT_PAGE_URL = "/b"
+TOKEN_ALPHABET = "23456789abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ"  # no 0/O/1/l/I
+TOKEN_LENGTH = 12  # about 70 bits: unguessable, and wrong guesses are throttled
 API_URL = "/beacon/api"
 
 EVENT_ACTION = "beacon_access_action"

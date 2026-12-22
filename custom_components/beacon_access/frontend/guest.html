@@ -36,11 +36,13 @@ button:active:not(:disabled){transform:scale(.97)}
 .toast{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:528px;margin:0 auto;padding:14px 16px;border-radius:14px;background:var(--ink);color:var(--bg);text-align:center;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
 .toast.show{opacity:1;transform:none}
 .big{text-align:center;padding:48px 8px}
+.ver{text-align:center;color:var(--mute);font-size:.75rem;opacity:.6;margin:0 0 24px}
 .big .ico{font-size:3rem;width:auto}
 </style>
 </head>
 <body>
 <main id="app"><p class="sub">Loading…</p></main>
+<p class="ver">Beacon Access {{VERSION}}</p>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (function(){
@@ -129,9 +131,9 @@ function tile(dev){
     if(dev.state==="on")btn("Turn off","off",true);else btn("Turn on","on");
   }
   t.appendChild(acts);
-  if(dev.dimmable&&dev.state!=="off"&&dev.state!=="unavailable"){
+  if(dev.dimmable&&dev.state!=="unavailable"){
     var row=el("div","dim"),lab=el("span",null,"🔅"),r=el("input");
-    r.type="range";r.min="1";r.max="100";r.step="1";r.value=dev.brightness||100;
+    r.type="range";r.min="1";r.max="100";r.step="1";r.value=dev.state==="off"?0:(dev.brightness||100);
     r.setAttribute("aria-label",dev.name+" brightness");r.disabled=dis;
     r.addEventListener("pointerdown",function(){dragging=true});
     r.addEventListener("touchstart",function(){dragging=true},{passive:true});

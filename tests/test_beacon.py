@@ -180,6 +180,7 @@ async def test_page_is_public_but_static_and_has_no_secrets(hass, setup, hass_cl
     assert r.status == 200
     t = await r.text()
     assert "Beacon View" in t and "anything" not in t
+    assert "Beacon Access 1." in t and "{{VERSION}}" not in t
     assert r.headers["Cache-Control"] == "no-store"
 
 

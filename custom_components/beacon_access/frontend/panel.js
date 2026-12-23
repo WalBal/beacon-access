@@ -58,7 +58,9 @@ button.b.red{background:transparent;color:var(--error-color,#c00);border:1px sol
 .msg.err{color:var(--error-color,#c00)}
 table{width:100%;border-collapse:collapse;font-size:.88rem}
 td,th{text-align:left;padding:6px 6px;border-bottom:1px solid var(--divider-color)}
-.chip{display:inline-block;background:var(--secondary-background-color);border-radius:6px;padding:2px 7px;margin:2px 4px 2px 0;font-size:.82rem}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--secondary-background-color);border-radius:6px;padding:3px 8px;margin:2px 4px 2px 0;font-size:.82rem}
+.chip .st{color:var(--secondary-text-color)}
+.chip button{border:0;background:none;color:var(--error-color,#c00);cursor:pointer;font:inherit;padding:0 0 0 2px}
 `;
 
 class BeaconAccessPanel extends HTMLElement {
@@ -230,6 +232,15 @@ class BeaconAccessPanel extends HTMLElement {
         h("button", { class: "b alt", onclick: () => { this._suggest = null; this._render(); } }, "Cancel")));
   }
 
+  _chip(id, onRemove) {
+    const st = this._hass && this._hass.states[id];
+    const domain = id.split(".")[0];
+    const kind = { light: "light", switch: "switch", input_boolean: "toggle", cover: "gate", button: "button" }[domain] || domain;
+    return h("span", { class: "chip" }, this._friendly(id),
+      h("span", { class: "st" }, `${kind} · ${st ? st.state : "missing"}`),
+      onRemove ? h("button", { title: "Remove", onclick: onRemove }, "✕") : null);
+  }
+
   _friendly(entityId) {
     const e = (this._entities || []).find((x) => x.entity_id === entityId);
     if (e) return e.name;
@@ -254,7 +265,9 @@ class BeaconAccessPanel extends HTMLElement {
       try { ents = await this._entityList(); } catch (_) { return; }
       const q = p.search.toLowerCase();
       list.textContent = "";
-      const shown = ents.filter((e) => !q || `${e.name} ${e.device_name} ${e.area} ${e.entity_id}`.toLowerCase().includes(q)).slice(0, 80);
+      const chosen = ents.filter((e) => dev.entity_ids.includes(e.entity_id));
+      const others = ents.filter((e) => !dev.entity_ids.includes(e.entity_id) && (!q || `${e.name} ${e.device_name} ${e.area} ${e.entity_id}`.toLowerCase().includes(q)));
+      const shown = [...chosen, ...others].slice(0, 80);
       if (!shown.length) list.append(h("div", { class: "item muted" }, "Nothing matches."));
       for (const e of shown) {
         const on = dev.entity_ids.includes(e.entity_id);
@@ -272,7 +285,7 @@ class BeaconAccessPanel extends HTMLElement {
     const roles = ["family", "guest"].map((r) => h("label", { style: "display:inline-flex;gap:6px;align-items:center;margin-right:16px" },
       h("input", { type: "checkbox", checked: dev.roles.includes(r), onchange: (e) => { dev.roles = e.target.checked ? [...new Set([...dev.roles, r])] : dev.roles.filter((x) => x !== r); } }),
       r === "family" ? "Family" : "Guests"));
-    card.append(
+    card.append(...[
       h("h2", { style: "margin-top:0" }, dev.id ? "Edit device" : "Add a device"),
       h("label", {}, "Name shown on the page"), name,
       h("div", { class: "row" },
@@ -281,7 +294,8 @@ class BeaconAccessPanel extends HTMLElement {
       dev.kind === "boost" ? [h("label", {}, "Boost length (minutes)"), h("input", { type: "number", min: 5, max: 360, value: dev.boost_minutes, oninput: (e) => { dev.boost_minutes = +e.target.value; } })] : null,
       dev.kind === "button" ? [h("label", {}, "Button text"), h("input", { value: dev.press_label || "", oninput: (e) => { dev.press_label = e.target.value; } })] : null,
       h("label", {}, `Which ${single ? "device" : "device(s)"}? (${dev.entity_ids.length} chosen)`),
-      dev.entity_ids.length ? h("div", {}, dev.entity_ids.map((id) => h("span", { class: "chip" }, this._friendly(id)))) : null,
+      dev.entity_ids.length ? h("div", {}, dev.entity_ids.map((id) => this._chip(id, () => { dev.entity_ids = dev.entity_ids.filter((x) => x !== id); this._render(); }))) : null,
+      dev.entity_ids.length > 1 ? h("div", { class: "muted" }, "More than one item: the page shows “Partly on” if they disagree, and offers a brightness slider only if all are dimmable lights. Remove any that aren't the actual light with ✕.") : null,
       search, list,
       h("label", {}, "Who can use it"), h("div", {}, roles),
       h("div", { class: "row", style: "margin-top:12px" },
@@ -289,7 +303,7 @@ class BeaconAccessPanel extends HTMLElement {
           const r = await this._apply({ type: "beacon_access/save_device", device: dev }, "Saved.");
           if (r) { this._picker = null; this._render(); }
         } }, "Save"),
-        h("button", { class: "b alt", onclick: () => { this._picker = null; this._render(); } }, "Cancel")));
+        h("button", { class: "b alt", onclick: () => { this._picker = null; this._render(); } }, "Cancel"))].flat().filter((x) => x != null));
     return card;
   }
 
@@ -299,7 +313,7 @@ class BeaconAccessPanel extends HTMLElement {
         h("strong", { class: "grow" }, dev.name),
         h("span", { class: "pill" }, dev.roles.length === 2 ? "Family + guests" : dev.roles[0] === "guest" ? "Guests only" : dev.roles[0] === "family" ? "Family only" : "Nobody")),
       h("div", { class: "muted" }, KIND_LABEL[dev.kind], dev.kind === "boost" ? ` · ${dev.boost_minutes} min` : ""),
-      h("div", {}, dev.entity_ids.map((id) => h("span", { class: "chip" }, this._friendly(id)))),
+      h("div", {}, dev.entity_ids.map((id) => this._chip(id))),
       h("div", { class: "row", style: "margin-top:8px" },
         h("button", { class: "b alt", onclick: () => { this._picker = { device: JSON.parse(JSON.stringify(dev)), search: "" }; this._render(); } }, "Edit"),
         h("button", { class: "b red", onclick: () => confirm(`Remove "${dev.name}"?`) && this._apply({ type: "beacon_access/delete_device", device_id: dev.id }, "Removed.") }, "Remove")));

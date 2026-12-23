@@ -338,3 +338,14 @@ async def test_short_links_and_old_long_links_both_work(hass, setup, hass_client
         assert r.status == 200 and "Beacon View" in await r.text()
     for tok in (new["token"], old["token"]):
         assert (await c.get(f"{API}/{tok}/state")).status == 200
+
+
+def test_suggestions_prefer_the_light_over_extra_switches():
+    ents = [
+        dict(entity_id="light.beacon_garden", name="Lights", domain="light", platform="tuya", device_name="Beacon Garden"),
+        dict(entity_id="switch.beacon_garden_timer", name="Timer", domain="switch", platform="tuya", device_name="Beacon Garden"),
+        dict(entity_id="switch.driveway_1", name="Driveway Lights", domain="switch", platform="sonoff", device_name="Driveway Lights"),
+    ]
+    s = {d["name"]: d for d in suggest_devices(ents)}
+    assert s["Garden lights"]["entity_ids"] == ["light.beacon_garden"]
+    assert s["Driveway lights"]["entity_ids"] == ["switch.driveway_1"]

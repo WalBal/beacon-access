@@ -118,18 +118,16 @@ def suggest_devices(entities: list[dict[str, Any]]) -> list[dict[str, Any]]:
         ("driveway", "Driveway lights", "driveway"),
         ("garden", "Garden lights", "garden"),
     ):
-        add(
-            label,
-            "toggle",
-            icon,
-            pick(
-                lambda e, w=word: e["domain"] in light_like
-                and w in text(e)
-                and "geyser" not in text(e)
-                and "camera" not in text(e)
-            ),
-            both,
+        matches = pick(
+            lambda e, w=word: e["domain"] in light_like
+            and w in text(e)
+            and "geyser" not in text(e)
+            and "camera" not in text(e)
         )
+        # Smart lights often come with extra switches (timers, settings);
+        # when a real light matches, use only the light(s).
+        lights = [e for e in matches if e["domain"] == "light"]
+        add(label, "toggle", icon, lights or matches, both)
 
     geysers = pick(
         lambda e: e["domain"] in ("switch", "input_boolean")

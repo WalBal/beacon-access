@@ -19,7 +19,7 @@ from .manager import Manager
 from .views import ActionView, GuestPageView, ShortPageView, StateView
 
 FRONTEND = Path(__file__).parent / "frontend"
-VERSION = "1.2.1"
+VERSION = "1.2.2"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:

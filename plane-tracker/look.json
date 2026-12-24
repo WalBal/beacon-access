@@ -1,0 +1,15 @@
+{
+  "level": 3,
+  "use": "personal",
+  "core": "3 registrations PH-UTL, ZS-YDE, ZS-YAE: each airborne (callsign, altitude, speed, near where) or last seen at airport + how long ago; tap opens Flightradar24",
+  "asked": "",
+  "theme": false,
+  "build": "flight",
+  "things": ["ATC flight strip", "airport taxiway sign", "departures board", "luggage tag", "radar scope", "altimeter"],
+  "ideas": [
+    {"name": "Flight strips", "body": "each aircraft a pale strip with a colored left block, like ATC paper strips", "holds": "block color + icon = airborne or on ground; reg big, status line under it", "detail": "no radar art, no maps", "own": false, "ground": "#F4F6F9 #E3E8F0 #1F6FEB #12161C / dark #12161C", "type": "default", "rows": "reg semibold 17, status 13 gray, right side altitude or time ago", "fit": 5, "calm": false},
+    {"name": "Taxiway sign", "body": "black ground, reg in a yellow sign block per row", "holds": "yellow block holds reg; airborne rows get FL number in yellow, ground rows white airport code", "detail": "no lights or glow", "own": true, "ground": "#111111 #F5C400 #FFFFFF #8A8A8A / dark #111111", "type": "default", "rows": "yellow tag with reg, then airport code or flight level", "fit": 4, "calm": false},
+    {"name": "Departures board", "body": "deep navy board, monospaced rows, status word in color", "holds": "status word AIRBORNE or the airport code, column of altitude", "detail": "no flip animation", "own": false, "ground": "#0E1A2B #1C2C44 #FFD24A #7FD1FF / dark #0E1A2B", "type": "monospaced", "rows": "reg | status | alt, 1 line each", "fit": 4, "calm": false},
+    {"name": "Plain card", "body": "white card, ink text, one blue accent for the airborne icon", "holds": "airplane icon tilted when airborne, pin when on ground", "detail": "no decoration", "own": false, "ground": "#FFFFFF #F2F4F7 #1F6FEB #111418 / dark #111418", "type": "default", "rows": "reg + status line", "fit": 4, "calm": true}
+  ]
+}

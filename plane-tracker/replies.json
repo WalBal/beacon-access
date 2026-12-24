@@ -1,0 +1,5 @@
+{
+  "https://api.adsb.lol/v2/reg/PH-UTL": {"ac": [{"hex": "484f6d", "type": "adsb_icao", "flight": "TRA6721 ", "r": "PH-UTL", "t": "B738", "alt_baro": 37000, "alt_geom": 37650, "gs": 462.4, "track": 168.2, "squawk": "4512", "lat": 27.10, "lon": -14.90, "seen_pos": 2.1, "seen": 0.4}], "msg": "No error", "now": 1766580000000, "total": 1, "ctime": 1766580000000, "ptime": 0},
+  "https://api.adsb.lol/v2/reg/ZS-YDE": {"ac": [{"hex": "00b1f2", "type": "adsb_icao", "flight": "LNK8202 ", "r": "ZS-YDE", "t": "E190", "alt_baro": "ground", "gs": 0, "track": 12.0, "lat": -33.968, "lon": 18.597, "seen_pos": 30.0, "seen": 12.0}], "msg": "No error", "now": 1766580000000, "total": 1, "ctime": 1766580000000, "ptime": 0},
+  "https://api.adsb.lol/v2/reg/ZS-YAE": {"ac": [], "msg": "No error", "now": 1766580000000, "total": 0, "ctime": 1766580000000, "ptime": 0}
+}
